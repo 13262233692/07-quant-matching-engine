@@ -1,0 +1,9 @@
+{
+	"InstallScripts" : 
+	[
+		"D:/SOLO-13/07-quant-matching-engine/build/cmake_install.cmake",
+		"D:/SOLO-13/07-quant-matching-engine/build/tests/cmake_install.cmake",
+		"D:/SOLO-13/07-quant-matching-engine/build/benchmarks/cmake_install.cmake"
+	],
+	"Parallel" : false
+}

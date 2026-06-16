@@ -1,0 +1,17 @@
+add_executable(bench_mempool bench_mempool.cpp)
+target_link_libraries(bench_mempool mempool)
+
+add_executable(bench_ringbuffer bench_ringbuffer.cpp)
+target_link_libraries(bench_ringbuffer ringbuffer)
+
+add_executable(bench_fix_codec bench_fix_codec.cpp)
+target_link_libraries(bench_fix_codec fix_codec)
+
+add_executable(bench_orderbook bench_orderbook.cpp)
+target_link_libraries(bench_orderbook orderbook mempool)
+
+add_executable(bench_matching bench_matching.cpp)
+target_link_libraries(bench_matching matching orderbook mempool ringbuffer)
+
+add_executable(bench_end_to_end bench_end_to_end.cpp)
+target_link_libraries(bench_end_to_end common matching orderbook mempool ringbuffer fix_codec)
