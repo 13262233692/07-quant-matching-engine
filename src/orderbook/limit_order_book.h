@@ -11,9 +11,13 @@ namespace quant {
 struct PriceLevel {
     Price price;
     Quantity total_qty;
+    Quantity hidden_total_qty;
     Order* head;
     Order* tail;
+    Order* hidden_head;
+    Order* hidden_tail;
     uint32_t order_count;
+    uint32_t hidden_order_count;
 };
 
 class LimitOrderBook {
@@ -68,6 +72,11 @@ public:
 
     void remove_from_level(PriceLevel* level, Order* order) noexcept;
     void add_to_level(PriceLevel* level, Order* order) noexcept;
+
+    void add_to_hidden_queue(PriceLevel* level, Order* order) noexcept;
+    void remove_from_hidden_queue(PriceLevel* level, Order* order) noexcept;
+
+    [[nodiscard]] bool replenish_iceberg(Order* order, PriceLevel* level) noexcept;
 
     void remove_empty_bid_level(Price price) noexcept;
     void remove_empty_ask_level(Price price) noexcept;

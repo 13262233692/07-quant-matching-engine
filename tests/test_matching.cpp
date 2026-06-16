@@ -234,6 +234,140 @@ int main() {
     assert(invalid_resp.reject_reason == 2);
     printf("OK\n");
 
+    printf("Test 8: Iceberg order matching with replenish... ");
+    fflush(stdout);
+    quant::LimitOrderBook* book2 = quant::OrderBookManager::instance().get_book(1);
+    assert(book2 != nullptr);
+
+    quant::OrderRequest iceberg_req{};
+    iceberg_req.type = quant::OrderRequest::Type::NEW;
+    iceberg_req.data.new_order.cl_ord_id = 100;
+    iceberg_req.data.new_order.symbol = 1;
+    iceberg_req.data.new_order.price = 10000;
+    iceberg_req.data.new_order.qty = 10000;
+    iceberg_req.data.new_order.display_qty = 1000;
+    iceberg_req.data.new_order.side = quant::OrderSide::SELL;
+    iceberg_req.data.new_order.ord_type = quant::OrderType::LIMIT;
+    iceberg_req.arrival_time = quant::current_timestamp();
+
+    quant::OrderResponse iceberg_resp{};
+    quant::TradeRecord iceberg_trades{};
+    engine.process_request(iceberg_req, iceberg_resp, iceberg_trades);
+
+    assert(iceberg_resp.status == quant::OrderStatus::NEW);
+    assert(iceberg_resp.leaves_qty == 1000);
+    assert(book2->best_ask_price() == 10000);
+    assert(book2->best_ask_qty() == 1000);
+
+    quant::Order* iceberg_maker = book2->find_order(iceberg_resp.order_id);
+    assert(iceberg_maker != nullptr);
+    assert(iceberg_maker->is_iceberg == true);
+    assert(iceberg_maker->leaves_qty == 1000);
+    assert(iceberg_maker->hidden_qty == 9000);
+    assert(iceberg_maker->max_display_qty == 1000);
+
+    quant::OrderRequest buy_req{};
+    buy_req.type = quant::OrderRequest::Type::NEW;
+    buy_req.data.new_order.cl_ord_id = 101;
+    buy_req.data.new_order.symbol = 1;
+    buy_req.data.new_order.price = 10000;
+    buy_req.data.new_order.qty = 2500;
+    buy_req.data.new_order.display_qty = 0;
+    buy_req.data.new_order.side = quant::OrderSide::BUY;
+    buy_req.data.new_order.ord_type = quant::OrderType::LIMIT;
+    buy_req.arrival_time = quant::current_timestamp();
+
+    quant::OrderResponse buy_resp{};
+    quant::TradeRecord buy_trades{};
+    engine.process_request(buy_req, buy_resp, buy_trades);
+
+    assert(buy_trades.count == 2);
+    assert(buy_trades.trades[0].quantity == 1000);
+    assert(buy_trades.trades[1].quantity == 1000);
+    assert(buy_resp.status == quant::OrderStatus::PARTIAL_FILL);
+    assert(buy_resp.cum_qty == 2000);
+    assert(buy_resp.leaves_qty == 500);
+
+    assert(iceberg_maker->leaves_qty == 1000);
+    assert(iceberg_maker->hidden_qty == 8000);
+    assert(book2->best_ask_qty() == 1000);
+
+    auto* level = book2->best_ask_level();
+    assert(level->tail == iceberg_maker);
+    printf("OK\n");
+
+    printf("Test 9: Iceberg order fully matched... ");
+    fflush(stdout);
+    quant::LimitOrderBook* book3 = quant::OrderBookManager::instance().get_book(2);
+    assert(book3 != nullptr);
+
+    quant::OrderRequest small_iceberg{};
+    small_iceberg.type = quant::OrderRequest::Type::NEW;
+    small_iceberg.data.new_order.cl_ord_id = 200;
+    small_iceberg.data.new_order.symbol = 2;
+    small_iceberg.data.new_order.price = 50000;
+    small_iceberg.data.new_order.qty = 2500;
+    small_iceberg.data.new_order.display_qty = 1000;
+    small_iceberg.data.new_order.side = quant::OrderSide::SELL;
+    small_iceberg.data.new_order.ord_type = quant::OrderType::LIMIT;
+    small_iceberg.arrival_time = quant::current_timestamp();
+
+    quant::OrderResponse small_resp{};
+    quant::TradeRecord small_trades{};
+    engine.process_request(small_iceberg, small_resp, small_trades);
+
+    quant::OrderRequest buy_all{};
+    buy_all.type = quant::OrderRequest::Type::NEW;
+    buy_all.data.new_order.cl_ord_id = 201;
+    buy_all.data.new_order.symbol = 2;
+    buy_all.data.new_order.price = 50000;
+    buy_all.data.new_order.qty = 2500;
+    buy_all.data.new_order.display_qty = 0;
+    buy_all.data.new_order.side = quant::OrderSide::BUY;
+    buy_all.data.new_order.ord_type = quant::OrderType::LIMIT;
+    buy_all.arrival_time = quant::current_timestamp();
+
+    quant::OrderResponse buy_all_resp{};
+    quant::TradeRecord buy_all_trades{};
+    engine.process_request(buy_all, buy_all_resp, buy_all_trades);
+
+    assert(buy_all_trades.count == 3);
+    assert(buy_all_trades.trades[0].quantity == 1000);
+    assert(buy_all_trades.trades[1].quantity == 1000);
+    assert(buy_all_trades.trades[2].quantity == 500);
+    assert(buy_all_resp.status == quant::OrderStatus::FILLED);
+    assert(buy_all_resp.cum_qty == 2500);
+    assert(buy_all_resp.leaves_qty == 0);
+    assert(book3->best_ask_price() != 50000 || book3->best_ask_qty() == 0);
+    printf("OK\n");
+
+    printf("Test 10: Iceberg order response does not expose hidden qty... ");
+    fflush(stdout);
+    quant::LimitOrderBook* book4 = quant::OrderBookManager::instance().get_book(3);
+    assert(book4 != nullptr);
+
+    quant::OrderRequest hidden_test{};
+    hidden_test.type = quant::OrderRequest::Type::NEW;
+    hidden_test.data.new_order.cl_ord_id = 300;
+    hidden_test.data.new_order.symbol = 3;
+    hidden_test.data.new_order.price = 30000;
+    hidden_test.data.new_order.qty = 100000;
+    hidden_test.data.new_order.display_qty = 1000;
+    hidden_test.data.new_order.side = quant::OrderSide::BUY;
+    hidden_test.data.new_order.ord_type = quant::OrderType::LIMIT;
+    hidden_test.arrival_time = quant::current_timestamp();
+
+    quant::OrderResponse hidden_resp{};
+    quant::TradeRecord hidden_trades{};
+    engine.process_request(hidden_test, hidden_resp, hidden_trades);
+
+    assert(hidden_resp.status == quant::OrderStatus::NEW);
+    assert(hidden_resp.leaves_qty == 1000);
+    assert(hidden_resp.leaves_qty != 100000);
+    assert(book4->best_bid_qty() == 1000);
+    assert(book4->best_bid_price() == 30000);
+    printf("OK\n");
+
     printf("All matching engine tests passed!\n\n");
 
     engine.stop();

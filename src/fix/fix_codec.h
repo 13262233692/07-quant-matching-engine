@@ -53,7 +53,8 @@ enum class Tag : uint32_t {
     TestReqID = 112,
     HeartBtInt = 108,
     EncryptMethod = 98,
-    ResetSeqNumFlag = 141
+    ResetSeqNumFlag = 141,
+    DisplayQty = 210
 };
 
 enum class Side : char {

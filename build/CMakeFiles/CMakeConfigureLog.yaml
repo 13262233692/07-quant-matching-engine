@@ -3578,8 +3578,8 @@ events:
     checks:
       - "Detecting CXX compiler ABI info"
     directories:
-      source: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-urcq6a"
-      binary: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-urcq6a"
+      source: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-d160p8"
+      binary: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-d160p8"
     cmakeVariables:
       CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS: "C:/Program Files/LLVM/bin/clang-scan-deps.exe"
       CMAKE_CXX_FLAGS: ""
@@ -3591,16 +3591,16 @@ events:
       variable: "CMAKE_CXX_ABI_COMPILED"
       cached: true
       stdout: |
-        Change Dir: 'D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-urcq6a'
+        Change Dir: 'D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-d160p8'
         
-        Run Build Command(s): C:/Users/ZhuanZ/AppData/Local/Programs/Python/Python312/Scripts/ninja.exe -v cmTC_1c496
-        [1/2] C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -D_MBCS  -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -MD -MT CMakeFiles/cmTC_1c496.dir/CMakeCXXCompilerABI.cpp.obj -MF CMakeFiles\\cmTC_1c496.dir\\CMakeCXXCompilerABI.cpp.obj.d -o CMakeFiles/cmTC_1c496.dir/CMakeCXXCompilerABI.cpp.obj -c "C:/Program Files/CMake/share/cmake-4.3/Modules/CMakeCXXCompilerABI.cpp"
-        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -nostartfiles -nostdlib -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -v -Xlinker /subsystem:console -fuse-ld=lld-link CMakeFiles/cmTC_1c496.dir/CMakeCXXCompilerABI.cpp.obj -o cmTC_1c496.exe -Xlinker /MANIFEST:EMBED -Xlinker /implib:cmTC_1c496.lib -Xlinker /pdb:cmTC_1c496.pdb -Xlinker /version:0.0     && cd ."
+        Run Build Command(s): C:/Users/ZhuanZ/AppData/Local/Programs/Python/Python312/Scripts/ninja.exe -v cmTC_20584
+        [1/2] C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -D_MBCS  -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -MD -MT CMakeFiles/cmTC_20584.dir/CMakeCXXCompilerABI.cpp.obj -MF CMakeFiles\\cmTC_20584.dir\\CMakeCXXCompilerABI.cpp.obj.d -o CMakeFiles/cmTC_20584.dir/CMakeCXXCompilerABI.cpp.obj -c "C:/Program Files/CMake/share/cmake-4.3/Modules/CMakeCXXCompilerABI.cpp"
+        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -nostartfiles -nostdlib -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -v -Xlinker /subsystem:console -fuse-ld=lld-link CMakeFiles/cmTC_20584.dir/CMakeCXXCompilerABI.cpp.obj -o cmTC_20584.exe -Xlinker /MANIFEST:EMBED -Xlinker /implib:cmTC_20584.lib -Xlinker /pdb:cmTC_20584.pdb -Xlinker /version:0.0     && cd ."
         clang version 22.1.7 (https://github.com/llvm/llvm-project a255c1ed36a1d06f79bd2633ba9f8d900153007c)
         Target: x86_64-pc-windows-msvc
         Thread model: posix
         InstalledDir: C:\\Program Files\\LLVM\\bin
-         "C:\\\\Program Files\\\\LLVM\\\\bin\\\\lld-link" -out:cmTC_1c496.exe "-libpath:C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.44.35207\\\\lib\\\\x64" "-libpath:C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.44.35207\\\\atlmfc\\\\lib\\\\x64" "-libpath:C:\\\\Program Files (x86)\\\\Windows Kits\\\\10\\\\Lib\\\\10.0.26100.0\\\\ucrt\\\\x64" "-libpath:C:\\\\Program Files (x86)\\\\Windows Kits\\\\10\\\\Lib\\\\10.0.26100.0\\\\um\\\\x64" "-libpath:C:\\\\Program Files\\\\LLVM\\\\lib\\\\clang\\\\22\\\\lib\\\\x86_64-pc-windows-msvc" "-libpath:C:\\\\Program Files\\\\LLVM\\\\lib\\\\clang\\\\22\\\\lib\\\\windows" -nologo -debug /subsystem:console CMakeFiles/cmTC_1c496.dir/CMakeCXXCompilerABI.cpp.obj /MANIFEST:EMBED /implib:cmTC_1c496.lib /pdb:cmTC_1c496.pdb /version:0.0
+         "C:\\\\Program Files\\\\LLVM\\\\bin\\\\lld-link" -out:cmTC_20584.exe "-libpath:C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.44.35207\\\\lib\\\\x64" "-libpath:C:\\\\Program Files (x86)\\\\Microsoft Visual Studio\\\\2022\\\\BuildTools\\\\VC\\\\Tools\\\\MSVC\\\\14.44.35207\\\\atlmfc\\\\lib\\\\x64" "-libpath:C:\\\\Program Files (x86)\\\\Windows Kits\\\\10\\\\Lib\\\\10.0.26100.0\\\\ucrt\\\\x64" "-libpath:C:\\\\Program Files (x86)\\\\Windows Kits\\\\10\\\\Lib\\\\10.0.26100.0\\\\um\\\\x64" "-libpath:C:\\\\Program Files\\\\LLVM\\\\lib\\\\clang\\\\22\\\\lib\\\\x86_64-pc-windows-msvc" "-libpath:C:\\\\Program Files\\\\LLVM\\\\lib\\\\clang\\\\22\\\\lib\\\\windows" -nologo -debug /subsystem:console CMakeFiles/cmTC_20584.dir/CMakeCXXCompilerABI.cpp.obj /MANIFEST:EMBED /implib:cmTC_20584.lib /pdb:cmTC_20584.pdb /version:0.0
         
       exitCode: 0
   -
@@ -3664,8 +3664,8 @@ events:
     checks:
       - "Detecting CXX compile features"
     directories:
-      source: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-9d0a8m"
-      binary: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-9d0a8m"
+      source: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-5c3d2q"
+      binary: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-5c3d2q"
     cmakeVariables:
       CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS: "C:/Program Files/LLVM/bin/clang-scan-deps.exe"
       CMAKE_CXX_FLAGS: ""
@@ -3676,11 +3676,11 @@ events:
       variable: "CMAKE_CXX_FEATURE_TEST"
       cached: true
       stdout: |
-        Change Dir: 'D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-9d0a8m'
+        Change Dir: 'D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-5c3d2q'
         
-        Run Build Command(s): C:/Users/ZhuanZ/AppData/Local/Programs/Python/Python312/Scripts/ninja.exe -v cmTC_c9e7c
-        [1/2] C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -D_MBCS  -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview   -std=c++14 -MD -MT CMakeFiles/cmTC_c9e7c.dir/feature_tests.cxx.obj -MF CMakeFiles\\cmTC_c9e7c.dir\\feature_tests.cxx.obj.d -o CMakeFiles/cmTC_c9e7c.dir/feature_tests.cxx.obj -c D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-9d0a8m/feature_tests.cxx
-        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -nostartfiles -nostdlib -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -Xlinker /subsystem:console -fuse-ld=lld-link CMakeFiles/cmTC_c9e7c.dir/feature_tests.cxx.obj -o cmTC_c9e7c.exe -Xlinker /MANIFEST:EMBED -Xlinker /implib:cmTC_c9e7c.lib -Xlinker /pdb:cmTC_c9e7c.pdb -Xlinker /version:0.0   -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames  && cd ."
+        Run Build Command(s): C:/Users/ZhuanZ/AppData/Local/Programs/Python/Python312/Scripts/ninja.exe -v cmTC_b5d8f
+        [1/2] C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -D_MBCS  -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview   -std=c++14 -MD -MT CMakeFiles/cmTC_b5d8f.dir/feature_tests.cxx.obj -MF CMakeFiles\\cmTC_b5d8f.dir\\feature_tests.cxx.obj.d -o CMakeFiles/cmTC_b5d8f.dir/feature_tests.cxx.obj -c D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-5c3d2q/feature_tests.cxx
+        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -nostartfiles -nostdlib -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -Xlinker /subsystem:console -fuse-ld=lld-link CMakeFiles/cmTC_b5d8f.dir/feature_tests.cxx.obj -o cmTC_b5d8f.exe -Xlinker /MANIFEST:EMBED -Xlinker /implib:cmTC_b5d8f.lib -Xlinker /pdb:cmTC_b5d8f.pdb -Xlinker /version:0.0   -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames  && cd ."
         
       exitCode: 0
   -
@@ -3695,8 +3695,8 @@ events:
     checks:
       - "Detecting CXX compile features"
     directories:
-      source: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-lmff7i"
-      binary: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-lmff7i"
+      source: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-fsnt7f"
+      binary: "D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-fsnt7f"
     cmakeVariables:
       CMAKE_CXX_COMPILER_CLANG_SCAN_DEPS: "C:/Program Files/LLVM/bin/clang-scan-deps.exe"
       CMAKE_CXX_FLAGS: ""
@@ -3707,11 +3707,11 @@ events:
       variable: "CMAKE_CXX_FEATURE_TEST"
       cached: true
       stdout: |
-        Change Dir: 'D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-lmff7i'
+        Change Dir: 'D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-fsnt7f'
         
-        Run Build Command(s): C:/Users/ZhuanZ/AppData/Local/Programs/Python/Python312/Scripts/ninja.exe -v cmTC_6f79e
-        [1/2] C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -D_MBCS  -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview   -std=c++14 -MD -MT CMakeFiles/cmTC_6f79e.dir/feature_tests.cxx.obj -MF CMakeFiles\\cmTC_6f79e.dir\\feature_tests.cxx.obj.d -o CMakeFiles/cmTC_6f79e.dir/feature_tests.cxx.obj -c D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-lmff7i/feature_tests.cxx
-        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -nostartfiles -nostdlib -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -Xlinker /subsystem:console -fuse-ld=lld-link CMakeFiles/cmTC_6f79e.dir/feature_tests.cxx.obj -o cmTC_6f79e.exe -Xlinker /MANIFEST:EMBED -Xlinker /implib:cmTC_6f79e.lib -Xlinker /pdb:cmTC_6f79e.pdb -Xlinker /version:0.0   -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames  && cd ."
+        Run Build Command(s): C:/Users/ZhuanZ/AppData/Local/Programs/Python/Python312/Scripts/ninja.exe -v cmTC_7f7e1
+        [1/2] C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -D_MBCS  -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview   -std=c++14 -MD -MT CMakeFiles/cmTC_7f7e1.dir/feature_tests.cxx.obj -MF CMakeFiles\\cmTC_7f7e1.dir\\feature_tests.cxx.obj.d -o CMakeFiles/cmTC_7f7e1.dir/feature_tests.cxx.obj -c D:/SOLO-13/07-quant-matching-engine/build/CMakeFiles/CMakeScratch/TryCompile-fsnt7f/feature_tests.cxx
+        [2/2] C:\\Windows\\system32\\cmd.exe /C "cd . && C:\\PROGRA~1\\LLVM\\bin\\CLANG_~1.EXE -nostartfiles -nostdlib -O0 -D_DEBUG -D_DLL -D_MT -Xclang --dependent-lib=msvcrtd -g -Xclang -gcodeview -Xlinker /subsystem:console -fuse-ld=lld-link CMakeFiles/cmTC_7f7e1.dir/feature_tests.cxx.obj -o cmTC_7f7e1.exe -Xlinker /MANIFEST:EMBED -Xlinker /implib:cmTC_7f7e1.lib -Xlinker /pdb:cmTC_7f7e1.pdb -Xlinker /version:0.0   -lkernel32 -luser32 -lgdi32 -lwinspool -lshell32 -lole32 -loleaut32 -luuid -lcomdlg32 -ladvapi32 -loldnames  && cd ."
         
       exitCode: 0
 ...

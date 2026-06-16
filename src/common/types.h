@@ -41,12 +41,17 @@ struct Order {
     Price price;
     Quantity leaves_qty;
     Quantity cum_qty;
+    Quantity hidden_qty;
+    Quantity max_display_qty;
+    bool is_iceberg;
     OrderSide side;
     OrderType type;
     OrderStatus status;
     Timestamp timestamp;
     Order* prev;
     Order* next;
+    Order* hidden_prev;
+    Order* hidden_next;
     void* price_level;
 };
 
@@ -72,6 +77,7 @@ struct OrderRequest {
             SymbolID symbol;
             Price price;
             Quantity qty;
+            Quantity display_qty;
             OrderSide side;
             OrderType ord_type;
         } new_order;

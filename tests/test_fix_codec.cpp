@@ -93,6 +93,33 @@ int main() {
     assert(req.data.new_order.price == 9950);
     assert(req.data.new_order.side == quant::OrderSide::BUY);
     assert(req.data.new_order.ord_type == quant::OrderType::LIMIT);
+    assert(req.data.new_order.display_qty == 0);
+    printf("OK\n");
+
+    printf("Test 4.5: FIXCodec decode iceberg order with DisplayQty (Tag 210)... ");
+    quant::fix::FIXEncoder enc_iceberg;
+    enc_iceberg.finish("D");
+    enc_iceberg.add(quant::fix::Tag::ClOrdID, static_cast<uint64_t>(1002));
+    enc_iceberg.add(quant::fix::Tag::Symbol, "BTCUSDT");
+    enc_iceberg.add(quant::fix::Tag::Side, '2');
+    enc_iceberg.add(quant::fix::Tag::OrderQty, static_cast<uint64_t>(100000));
+    enc_iceberg.add(quant::fix::Tag::Price, static_cast<int64_t>(10000));
+    enc_iceberg.add(quant::fix::Tag::OrdType, '2');
+    enc_iceberg.add(quant::fix::Tag::DisplayQty, static_cast<uint64_t>(1000));
+    auto msg_iceberg = enc_iceberg.finalize();
+
+    quant::fix::FIXMessageView parsed_iceberg;
+    assert(parsed_iceberg.parse(msg_iceberg));
+
+    quant::OrderRequest req_iceberg{};
+    assert(quant::fix::FIXCodec::instance().decode_new_order(parsed_iceberg, req_iceberg));
+    assert(req_iceberg.type == quant::OrderRequest::Type::NEW);
+    assert(req_iceberg.data.new_order.cl_ord_id == 1002);
+    assert(req_iceberg.data.new_order.qty == 100000);
+    assert(req_iceberg.data.new_order.display_qty == 1000);
+    assert(req_iceberg.data.new_order.price == 10000);
+    assert(req_iceberg.data.new_order.side == quant::OrderSide::SELL);
+    assert(req_iceberg.data.new_order.ord_type == quant::OrderType::LIMIT);
     printf("OK\n");
 
     printf("Test 5: FIXCodec encode execution report... ");

@@ -10,7 +10,7 @@ PriceLevel* LimitOrderBook::get_or_create_bid_level(Price price) noexcept {
         return &it->second;
     }
 
-    auto result = bids_.emplace(price, PriceLevel{price, 0, nullptr, nullptr, 0});
+    auto result = bids_.emplace(price, PriceLevel{price, 0, 0, nullptr, nullptr, nullptr, nullptr, 0, 0});
     return &result.first->second;
 }
 
@@ -20,20 +20,20 @@ PriceLevel* LimitOrderBook::get_or_create_ask_level(Price price) noexcept {
         return &it->second;
     }
 
-    auto result = asks_.emplace(price, PriceLevel{price, 0, nullptr, nullptr, 0});
+    auto result = asks_.emplace(price, PriceLevel{price, 0, 0, nullptr, nullptr, nullptr, nullptr, 0, 0});
     return &result.first->second;
 }
 
 void LimitOrderBook::remove_empty_bid_level(Price price) noexcept {
     auto it = bids_.find(price);
-    if (it != bids_.end() && it->second.order_count == 0) {
+    if (it != bids_.end() && it->second.order_count == 0 && it->second.hidden_order_count == 0) {
         bids_.erase(it);
     }
 }
 
 void LimitOrderBook::remove_empty_ask_level(Price price) noexcept {
     auto it = asks_.find(price);
-    if (it != asks_.end() && it->second.order_count == 0) {
+    if (it != asks_.end() && it->second.order_count == 0 && it->second.hidden_order_count == 0) {
         asks_.erase(it);
     }
 }
@@ -72,7 +72,65 @@ void LimitOrderBook::remove_from_level(PriceLevel* level, Order* order) noexcept
 
     order->prev = nullptr;
     order->next = nullptr;
-    order->price_level = nullptr;
+}
+
+void LimitOrderBook::add_to_hidden_queue(PriceLevel* level, Order* order) noexcept {
+    order->hidden_prev = level->hidden_tail;
+    order->hidden_next = nullptr;
+
+    if (level->hidden_tail != nullptr) {
+        level->hidden_tail->hidden_next = order;
+    } else {
+        level->hidden_head = order;
+    }
+
+    level->hidden_tail = order;
+    level->hidden_order_count++;
+    level->hidden_total_qty += order->hidden_qty;
+}
+
+void LimitOrderBook::remove_from_hidden_queue(PriceLevel* level, Order* order) noexcept {
+    if (order->hidden_prev != nullptr) {
+        order->hidden_prev->hidden_next = order->hidden_next;
+    } else {
+        level->hidden_head = order->hidden_next;
+    }
+
+    if (order->hidden_next != nullptr) {
+        order->hidden_next->hidden_prev = order->hidden_prev;
+    } else {
+        level->hidden_tail = order->hidden_prev;
+    }
+
+    level->hidden_order_count--;
+    level->hidden_total_qty -= order->hidden_qty;
+
+    order->hidden_prev = nullptr;
+    order->hidden_next = nullptr;
+}
+
+bool LimitOrderBook::replenish_iceberg(Order* order, PriceLevel* level) noexcept {
+    if (!order->is_iceberg || order->hidden_qty == 0) {
+        return false;
+    }
+
+    const Quantity replenish_qty = std::min(order->max_display_qty, order->hidden_qty);
+
+    order->leaves_qty = replenish_qty;
+    order->hidden_qty -= replenish_qty;
+    order->timestamp = current_timestamp();
+
+    level->hidden_total_qty -= replenish_qty;
+
+    remove_from_hidden_queue(level, order);
+
+    add_to_level(level, order);
+
+    if (order->hidden_qty > 0) {
+        add_to_hidden_queue(level, order);
+    }
+
+    return true;
 }
 
 bool LimitOrderBook::add_order(Order* order) noexcept {
@@ -89,7 +147,26 @@ bool LimitOrderBook::add_order(Order* order) noexcept {
         ? get_or_create_bid_level(order->price)
         : get_or_create_ask_level(order->price);
 
-    add_to_level(level, order);
+    if (order->type == OrderType::LIMIT && order->is_iceberg && order->max_display_qty > 0) {
+        const Quantity total_qty = order->leaves_qty;
+
+        if (total_qty > order->max_display_qty) {
+            order->hidden_qty = total_qty - order->max_display_qty;
+            order->leaves_qty = order->max_display_qty;
+            add_to_level(level, order);
+            add_to_hidden_queue(level, order);
+        } else {
+            order->hidden_qty = 0;
+            order->is_iceberg = false;
+            add_to_level(level, order);
+        }
+    } else {
+        order->hidden_qty = 0;
+        order->max_display_qty = 0;
+        order->is_iceberg = false;
+        add_to_level(level, order);
+    }
+
     order_map_[order->order_id] = order;
 
     return true;
@@ -105,7 +182,13 @@ bool LimitOrderBook::cancel_order(OrderID order_id) noexcept {
     auto* level = static_cast<PriceLevel*>(order->price_level);
 
     if (level != nullptr) {
-        remove_from_level(level, order);
+        if (order->is_iceberg && order->hidden_qty > 0) {
+            remove_from_hidden_queue(level, order);
+        }
+
+        if (order->leaves_qty > 0) {
+            remove_from_level(level, order);
+        }
 
         if (order->side == OrderSide::BUY) {
             remove_empty_bid_level(level->price);
@@ -140,18 +223,37 @@ bool LimitOrderBook::modify_order(
     const Price old_price = order->price;
     const bool price_changed = (old_price != new_price);
 
-    if (price_changed || new_qty > order->leaves_qty + order->cum_qty) {
-        remove_from_level(old_level, order);
+    if (price_changed || new_qty > order->leaves_qty + order->cum_qty + order->hidden_qty) {
+        if (order->is_iceberg && order->hidden_qty > 0) {
+            remove_from_hidden_queue(old_level, order);
+        }
+        if (order->leaves_qty > 0) {
+            remove_from_level(old_level, order);
+        }
 
         order->price = new_price;
-        order->leaves_qty = new_qty - order->cum_qty;
+        const Quantity total_new_qty = new_qty - order->cum_qty;
+
+        if (order->is_iceberg && total_new_qty > order->max_display_qty) {
+            order->leaves_qty = order->max_display_qty;
+            order->hidden_qty = total_new_qty - order->max_display_qty;
+        } else {
+            order->leaves_qty = total_new_qty;
+            order->hidden_qty = 0;
+        }
+
         order->timestamp = current_timestamp();
 
         PriceLevel* new_level = (order->side == OrderSide::BUY)
             ? get_or_create_bid_level(new_price)
             : get_or_create_ask_level(new_price);
 
-        add_to_level(new_level, order);
+        if (order->leaves_qty > 0) {
+            add_to_level(new_level, order);
+        }
+        if (order->hidden_qty > 0) {
+            add_to_hidden_queue(new_level, order);
+        }
 
         if (order->side == OrderSide::BUY) {
             remove_empty_bid_level(old_price);
@@ -159,9 +261,34 @@ bool LimitOrderBook::modify_order(
             remove_empty_ask_level(old_price);
         }
     } else {
-        const Quantity qty_diff = (order->leaves_qty + order->cum_qty) - new_qty;
-        order->leaves_qty -= qty_diff;
-        old_level->total_qty -= qty_diff;
+        const Quantity total_current = order->leaves_qty + order->hidden_qty;
+        const Quantity new_total = new_qty - order->cum_qty;
+        const Quantity qty_diff = total_current - new_total;
+
+        if (order->hidden_qty >= qty_diff) {
+            order->hidden_qty -= qty_diff;
+            old_level->hidden_total_qty -= qty_diff;
+        } else {
+            const Quantity from_hidden = order->hidden_qty;
+            const Quantity from_visible = qty_diff - from_hidden;
+            order->hidden_qty = 0;
+            order->leaves_qty -= from_visible;
+            old_level->hidden_total_qty -= from_hidden;
+            old_level->total_qty -= from_visible;
+        }
+
+        if (order->is_iceberg && order->leaves_qty == 0 && order->hidden_qty > 0) {
+            const Quantity replenish_qty = std::min(order->max_display_qty, order->hidden_qty);
+            order->leaves_qty = replenish_qty;
+            order->hidden_qty -= replenish_qty;
+            old_level->hidden_total_qty -= replenish_qty;
+            old_level->total_qty += replenish_qty;
+            remove_from_hidden_queue(old_level, order);
+            add_to_level(old_level, order);
+            if (order->hidden_qty > 0) {
+                add_to_hidden_queue(old_level, order);
+            }
+        }
     }
 
     return true;

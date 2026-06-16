@@ -68,12 +68,17 @@ void MatchingEngine::process_new_order(
     order->price = new_req.price;
     order->leaves_qty = new_req.qty;
     order->cum_qty = 0;
+    order->hidden_qty = 0;
+    order->max_display_qty = new_req.display_qty;
+    order->is_iceberg = (new_req.display_qty > 0 && new_req.display_qty < new_req.qty);
     order->side = new_req.side;
     order->type = new_req.ord_type;
     order->status = OrderStatus::NEW;
     order->timestamp = req.arrival_time;
     order->prev = nullptr;
     order->next = nullptr;
+    order->hidden_prev = nullptr;
+    order->hidden_next = nullptr;
     order->price_level = nullptr;
 
     resp.order_id = order_id;
@@ -105,7 +110,7 @@ void MatchingEngine::process_new_order(
     }
 
     resp.cum_qty = order->cum_qty;
-    resp.leaves_qty = order->leaves_qty;
+    resp.leaves_qty = order->leaves_qty;  // 仅返回可见量，保护暗盘私密性
 }
 
 void MatchingEngine::process_cancel_order(
@@ -226,8 +231,16 @@ void MatchingEngine::match_order(
                 execute_trade(maker, taker_order, best_ask->price, trade_qty, trades);
 
                 if (maker->leaves_qty == 0) {
-                    book->remove_from_level(best_ask, maker);
-                    OrderMemoryPool::instance().deallocate(maker);
+                    if (maker->is_iceberg && maker->hidden_qty > 0) {
+                        book->remove_from_level(best_ask, maker);
+                        book->replenish_iceberg(maker, best_ask);
+                    } else {
+                        book->remove_from_level(best_ask, maker);
+                        if (maker->is_iceberg && maker->hidden_qty > 0) {
+                            book->remove_from_hidden_queue(best_ask, maker);
+                        }
+                        OrderMemoryPool::instance().deallocate(maker);
+                    }
                 }
 
                 maker = next_maker;
@@ -253,8 +266,16 @@ void MatchingEngine::match_order(
                 execute_trade(maker, taker_order, best_bid->price, trade_qty, trades);
 
                 if (maker->leaves_qty == 0) {
-                    book->remove_from_level(best_bid, maker);
-                    OrderMemoryPool::instance().deallocate(maker);
+                    if (maker->is_iceberg && maker->hidden_qty > 0) {
+                        book->remove_from_level(best_bid, maker);
+                        book->replenish_iceberg(maker, best_bid);
+                    } else {
+                        book->remove_from_level(best_bid, maker);
+                        if (maker->is_iceberg && maker->hidden_qty > 0) {
+                            book->remove_from_hidden_queue(best_bid, maker);
+                        }
+                        OrderMemoryPool::instance().deallocate(maker);
+                    }
                 }
 
                 maker = next_maker;

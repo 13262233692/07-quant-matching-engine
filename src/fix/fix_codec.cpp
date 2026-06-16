@@ -301,6 +301,14 @@ bool FIXCodec::decode_new_order(const FIXMessageView& msg, OrderRequest& req) no
     }
 
     req.arrival_time = current_timestamp();
+
+    uint64_t display_qty = 0;
+    if (msg.has(Tag::DisplayQty) && msg.get_value(Tag::DisplayQty, display_qty)) {
+        req.data.new_order.display_qty = display_qty;
+    } else {
+        req.data.new_order.display_qty = 0;
+    }
+
     return true;
 }
 
