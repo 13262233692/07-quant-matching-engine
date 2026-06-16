@@ -5,18 +5,19 @@
 #include <cstddef>
 #include <new>
 #include <thread>
+#include <cassert>
 #include "types.h"
-
-#if defined(_MSC_VER)
-#include <intrin.h>
-#elif defined(__GNUC__) || defined(__clang__)
-#include <xmmintrin.h>
-#endif
 
 namespace quant {
 
 inline void cpu_pause() noexcept {
+#if defined(_MSC_VER)
+    _mm_pause();
+#elif defined(__GNUC__) || defined(__clang__)
+    _mm_pause();
+#else
     std::this_thread::yield();
+#endif
 }
 
 template <typename T, size_t Size>
@@ -27,64 +28,104 @@ public:
     static constexpr size_t kCacheLineSize = 64;
 
     LockFreeRingBuffer() noexcept {
-        producer_seq_.store(0, std::memory_order_release);
-        consumer_seq_.store(0, std::memory_order_release);
+        for (size_t i = 0; i < Size; ++i) {
+            slots_[i].sequence.store(i, std::memory_order_relaxed);
+        }
+        enqueue_pos_.store(0, std::memory_order_relaxed);
+        dequeue_pos_.store(0, std::memory_order_relaxed);
     }
 
     LockFreeRingBuffer(const LockFreeRingBuffer&) = delete;
     LockFreeRingBuffer& operator=(const LockFreeRingBuffer&) = delete;
 
-    ~LockFreeRingBuffer() noexcept = default;
-
     [[nodiscard]] bool try_push(const T& value) noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
+        Slot* slot;
+        size_t pos = enqueue_pos_.load(std::memory_order_relaxed);
 
-        if (prod - cons >= Size) {
-            return false;
+        for (;;) {
+            slot = &slots_[pos & kMask];
+            const size_t seq = slot->sequence.load(std::memory_order_acquire);
+
+            const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos);
+            if (diff == 0) {
+                if (enqueue_pos_.compare_exchange_weak(
+                        pos, pos + 1, std::memory_order_relaxed, std::memory_order_relaxed)) {
+                    break;
+                }
+            } else if (diff < 0) {
+                return false;
+            } else {
+                pos = enqueue_pos_.load(std::memory_order_relaxed);
+            }
         }
 
-        buffer_[prod & kMask] = value;
-        producer_seq_.store(prod + 1, std::memory_order_release);
+        slot->data = value;
+        slot->sequence.store(pos + 1, std::memory_order_release);
         return true;
     }
 
     [[nodiscard]] bool try_push(T&& value) noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
+        Slot* slot;
+        size_t pos = enqueue_pos_.load(std::memory_order_relaxed);
 
-        if (prod - cons >= Size) {
-            return false;
+        for (;;) {
+            slot = &slots_[pos & kMask];
+            const size_t seq = slot->sequence.load(std::memory_order_acquire);
+
+            const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos);
+            if (diff == 0) {
+                if (enqueue_pos_.compare_exchange_weak(
+                        pos, pos + 1, std::memory_order_relaxed, std::memory_order_relaxed)) {
+                    break;
+                }
+            } else if (diff < 0) {
+                return false;
+            } else {
+                pos = enqueue_pos_.load(std::memory_order_relaxed);
+            }
         }
 
-        buffer_[prod & kMask] = std::move(value);
-        producer_seq_.store(prod + 1, std::memory_order_release);
+        slot->data = std::move(value);
+        slot->sequence.store(pos + 1, std::memory_order_release);
         return true;
     }
 
     [[nodiscard]] bool try_pop(T& value) noexcept {
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
+        Slot* slot;
+        size_t pos = dequeue_pos_.load(std::memory_order_relaxed);
 
-        if (prod == cons) {
-            return false;
+        for (;;) {
+            slot = &slots_[pos & kMask];
+            const size_t seq = slot->sequence.load(std::memory_order_acquire);
+
+            const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos + 1);
+            if (diff == 0) {
+                if (dequeue_pos_.compare_exchange_weak(
+                        pos, pos + 1, std::memory_order_relaxed, std::memory_order_relaxed)) {
+                    break;
+                }
+            } else if (diff < 0) {
+                return false;
+            } else {
+                pos = dequeue_pos_.load(std::memory_order_relaxed);
+            }
         }
 
-        value = std::move(buffer_[cons & kMask]);
-        consumer_seq_.store(cons + 1, std::memory_order_release);
+        value = std::move(slot->data);
+        slot->sequence.store(pos + Size, std::memory_order_release);
         return true;
     }
 
     [[nodiscard]] size_t available_read() const noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
-        return prod - cons;
+        const size_t pos = dequeue_pos_.load(std::memory_order_relaxed);
+        const Slot& slot = slots_[pos & kMask];
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos + 1);
+        return diff >= 0 ? static_cast<size_t>(diff + 1) : 0;
     }
 
     [[nodiscard]] size_t available_write() const noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
-        return Size - (prod - cons);
+        return Size - available_read();
     }
 
     void spin_wait_for_data() const noexcept {
@@ -100,9 +141,14 @@ public:
     }
 
 private:
-    alignas(kCacheLineSize) std::array<T, Size> buffer_;
-    alignas(kCacheLineSize) std::atomic<size_t> producer_seq_{0};
-    alignas(kCacheLineSize) std::atomic<size_t> consumer_seq_{0};
+    struct Slot {
+        std::atomic<size_t> sequence{0};
+        T data{};
+    };
+
+    alignas(kCacheLineSize) std::array<Slot, Size> slots_;
+    alignas(kCacheLineSize) std::atomic<size_t> enqueue_pos_{0};
+    alignas(kCacheLineSize) std::atomic<size_t> dequeue_pos_{0};
 };
 
 template <typename T, size_t Size>
@@ -113,6 +159,9 @@ public:
     static constexpr size_t kCacheLineSize = 64;
 
     SPSCRingBuffer() noexcept {
+        for (size_t i = 0; i < Size; ++i) {
+            slots_[i].sequence.store(i, std::memory_order_relaxed);
+        }
         producer_seq_.store(0, std::memory_order_relaxed);
         consumer_seq_.store(0, std::memory_order_relaxed);
     }
@@ -123,64 +172,84 @@ public:
     ~SPSCRingBuffer() noexcept = default;
 
     [[nodiscard]] bool try_push(const T& value) noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_relaxed);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
+        const size_t pos = producer_seq_.load(std::memory_order_relaxed);
+        Slot& slot = slots_[pos & kMask];
 
-        if (prod - cons >= Size) {
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos);
+        if (diff < 0) {
             return false;
         }
 
-        buffer_[prod & kMask] = value;
-        producer_seq_.store(prod + 1, std::memory_order_release);
+        slot.data = value;
+        slot.sequence.store(pos + 1, std::memory_order_release);
+        producer_seq_.store(pos + 1, std::memory_order_release);
         return true;
     }
 
     [[nodiscard]] bool try_push(T&& value) noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_relaxed);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
+        const size_t pos = producer_seq_.load(std::memory_order_relaxed);
+        Slot& slot = slots_[pos & kMask];
 
-        if (prod - cons >= Size) {
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos);
+        if (diff < 0) {
             return false;
         }
 
-        buffer_[prod & kMask] = std::move(value);
-        producer_seq_.store(prod + 1, std::memory_order_release);
+        slot.data = std::move(value);
+        slot.sequence.store(pos + 1, std::memory_order_release);
+        producer_seq_.store(pos + 1, std::memory_order_release);
         return true;
     }
 
     [[nodiscard]] bool try_pop(T& value) noexcept {
-        const size_t cons = consumer_seq_.load(std::memory_order_relaxed);
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
+        const size_t pos = consumer_seq_.load(std::memory_order_relaxed);
+        Slot& slot = slots_[pos & kMask];
 
-        if (prod == cons) {
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos + 1);
+        if (diff < 0) {
             return false;
         }
 
-        value = std::move(buffer_[cons & kMask]);
-        consumer_seq_.store(cons + 1, std::memory_order_release);
+        value = std::move(slot.data);
+        slot.sequence.store(pos + Size, std::memory_order_release);
+        consumer_seq_.store(pos + 1, std::memory_order_release);
         return true;
     }
 
-    [[nodiscard]] size_t available_read() const noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_acquire);
-        const size_t cons = consumer_seq_.load(std::memory_order_relaxed);
-        return prod - cons;
-    }
-
-    [[nodiscard]] size_t available_write() const noexcept {
-        const size_t prod = producer_seq_.load(std::memory_order_relaxed);
-        const size_t cons = consumer_seq_.load(std::memory_order_acquire);
-        return Size - (prod - cons);
-    }
-
     [[nodiscard]] T* front() noexcept {
-        const size_t cons = consumer_seq_.load(std::memory_order_relaxed);
-        return &buffer_[cons & kMask];
+        const size_t pos = consumer_seq_.load(std::memory_order_relaxed);
+        Slot& slot = slots_[pos & kMask];
+
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos + 1);
+        if (diff < 0) {
+            return nullptr;
+        }
+
+        return &slot.data;
     }
 
     void pop_commit() noexcept {
-        const size_t cons = consumer_seq_.load(std::memory_order_relaxed);
-        consumer_seq_.store(cons + 1, std::memory_order_release);
+        const size_t pos = consumer_seq_.load(std::memory_order_relaxed);
+        Slot& slot = slots_[pos & kMask];
+
+        slot.sequence.store(pos + Size, std::memory_order_release);
+        consumer_seq_.store(pos + 1, std::memory_order_release);
+    }
+
+    [[nodiscard]] size_t available_read() const noexcept {
+        const size_t pos = consumer_seq_.load(std::memory_order_relaxed);
+        const Slot& slot = slots_[pos & kMask];
+        const size_t seq = slot.sequence.load(std::memory_order_acquire);
+        const intptr_t diff = static_cast<intptr_t>(seq) - static_cast<intptr_t>(pos + 1);
+        return diff >= 0 ? static_cast<size_t>(diff + 1) : 0;
+    }
+
+    [[nodiscard]] size_t available_write() const noexcept {
+        return Size - available_read();
     }
 
     void spin_wait_for_data() const noexcept {
@@ -190,7 +259,12 @@ public:
     }
 
 private:
-    alignas(kCacheLineSize) std::array<T, Size> buffer_;
+    struct Slot {
+        std::atomic<size_t> sequence{0};
+        T data{};
+    };
+
+    alignas(kCacheLineSize) std::array<Slot, Size> slots_;
     alignas(kCacheLineSize) std::atomic<size_t> producer_seq_{0};
     alignas(kCacheLineSize) std::atomic<size_t> consumer_seq_{0};
 };

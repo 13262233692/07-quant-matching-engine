@@ -291,11 +291,10 @@ void MatchingEngine::execute_trade(
     }
 
     if (trades.count < 16) {
-        auto* level = static_cast<PriceLevel*>(maker->price_level);
         trades.trades[trades.count++] = {
             maker->order_id,
             taker->order_id,
-            level ? level->price : price,
+            maker->symbol,
             price,
             qty,
             current_timestamp()
